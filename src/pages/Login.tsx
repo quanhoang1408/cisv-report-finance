@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { signInWithPassword, signOut, supabase } from '../lib/supabase'
-import { Frame, Header, Field, Input, PrimaryButton, Spinner, TextLink } from '../components/ui'
+import { signInWithPassword, supabase } from '../lib/supabase'
+import { Frame, Header, Field, PrimaryButton, Spinner } from '../components/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -15,7 +15,7 @@ export default function Login() {
   useEffect(() => {
     if (!supabase) return
     
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN') {
         setIsLoggedIn(true)
         // Redirect to home page after successful login
@@ -68,24 +68,26 @@ export default function Login() {
       <div className="p-5 max-w-[480px] mx-auto">
         <form onSubmit={submit} className="space-y-4">
           <Field label="Email">
-            <Input
+            <input
               type="email"
               autoComplete="username"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="leader@example.com"
+              className="input"
             />
           </Field>
           
           <Field label="Mật khẩu">
-            <Input
+            <input
               type="password"
               autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
+              className="input"
             />
           </Field>
           

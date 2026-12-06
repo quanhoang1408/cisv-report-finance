@@ -26,6 +26,7 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
+      // Add cache-busting for PWA service worker - especially for parent views
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
@@ -38,13 +39,13 @@ export default defineConfig({
               expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 90 },
             },
           },
-          // Add this rule for HTML and JavaScript files to prevent caching
+          // Ensure parent view pages always get fresh data
           {
-            urlPattern: /^\/(index\.html|main\.js|.*\.chunk\.js)$/,
+            urlPattern: /^\/p\/.*$/,
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'dynamic-content',
-              expiration: { maxEntries: 10 }
+              cacheName: 'parent-page-content',
+              expiration: { maxEntries: 1 }
             },
           }
         ],

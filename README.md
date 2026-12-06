@@ -1,7 +1,8 @@
 # CISV Delegation Finance
 
-PWA ghi chép chi tiêu đoàn CISV cho Leader, hoạt động **offline 100%**, đa tiền tệ, chia bill linh hoạt,
-kiểm két cuối ngày, và dashboard chỉ-đọc cho phụ huynh qua link + PIN. Chi phí vận hành: 0 VND.
+Web application for managing CISV delegation finances, requiring **authentication**, **online connectivity**, and **real-time data synchronization**. Designed for Leaders who log in with credentials to manage expenses, and for Parents who can view real-time financial data via shared links.
+
+Note: This is a web-first application where all data is accessed online only for security and data consistency reasons.
 
 Xem [PLAN.md](PLAN.md) để hiểu nghiệp vụ, mô hình dữ liệu và các quyết định thiết kế.
 Giao diện bám theo [CISV-Wallet-Design-Spec.md](CISV-Wallet-Design-Spec.md) (bản 2a "Sổ cái · màu CISV"):
@@ -18,8 +19,7 @@ npm run test:ledger  # kiểm thử công thức tiền tệ & sổ cái
 npm run test:e2e     # smoke test giao diện bằng Chrome (cần preview chạy ở cổng 4173)
 ```
 
-Không cần cấu hình gì thêm: toàn bộ dữ liệu nằm trong IndexedDB của trình duyệt.
-Mở trên điện thoại → "Thêm vào màn hình chính" để dùng như app.
+> Lưu ý: Ứng dụng phải chạy trên trình duyệt vì yêu cầu đăng nhập và đồng bộ dữ liệu từ máy chủ. Không chạy offline.
 
 ## Luồng sử dụng cho Leader
 

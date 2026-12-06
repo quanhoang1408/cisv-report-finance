@@ -17,84 +17,101 @@ type Tab = 'overview' | 'child' | 'settlement'
 
 export default function ParentView() {
   const { slug = '' } = useParams()
-  const storageKey = `cisv.parent.${slug}`
-  const stored = localStorage.getItem(storageKey)
-  const storedOk = stored ? (JSON.parse(stored) as { pin: string; at: number }) : null
-  const valid = storedOk && Date.now() - storedOk.at < 30 * 86400000 ? storedOk.pin : ''
-  const [pin, setPin] = useState(valid)
-  const [entered, setEntered] = useState(!!valid)
   const [remote, setRemote] = useState<Snapshot | null | undefined>(undefined)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [hasLoaded, setHasLoaded] = useState(false)
 
-  // undefined = đang đọc IndexedDB, null = máy này không có đoàn (phụ huynh) → đọc snapshot từ cloud
-  const local = useLiveQuery(async () => (await db.delegations.where('slug').equals(slug).first()) ?? null, [slug])
-  const localOk = !!local && entered && local.parentPin === pin
-  const { data: localData } = useDelegationData(localOk ? local!.id : null)
-
+  // Skip local data fetching for parent view - work purely with cloud
   useEffect(() => {
-    if (!entered || local === undefined) return
-    if (local && local.parentPin === pin) { 
-      localStorage.setItem(storageKey, JSON.stringify({ pin, at: Date.now() })); 
-      return 
-    }
+    if (hasLoaded) return
+    
+    // For parent view, we ALWAYS fetch from cloud
     if (!cloudEnabled) {
-      setErr(local ? 'Sai mã PIN' : 'Không tìm thấy đoàn trên thiết bị này và chưa cấu hình cloud.')
-      setEntered(false)
+      setErr('Không có kết nối internet hoặc chưa cấu hình Supabase')
       return
     }
+    
     setBusy(true)
-    // Add cache-busting parameter to the fetch request
-    fetchPublished(slug, pin)
+    
+    // Clear local cache before fetching fresh data
+    localStorage.removeItem(`cisv.parent.${slug}`)
+    
+    fetchPublished(slug, '')
       .then((snap) => {
         if (!snap) { 
-          setErr('Sai mã PIN hoặc đoàn chưa được xuất bản.'); 
-          setEntered(false); 
-          localStorage.removeItem(storageKey) 
+          setErr('Liên kết không hợp lệ hoặc đoàn chưa được xuất bản.');
         } else { 
-          setRemote(snap); 
-          localStorage.setItem(storageKey, JSON.stringify({ pin, at: Date.now() })) 
+          setRemote(snap);
         }
       })
       .catch((e) => { 
         setErr((e as Error).message); 
-        setEntered(false) 
       })
-      .finally(() => setBusy(false))
-  }, [entered, local, pin, slug, storageKey])
+      .finally(() => {
+        setBusy(false)
+        setHasLoaded(true)
+      })
+  }, [slug, hasLoaded, cloudEnabled])
 
   const remoteData = useMemo<DelegationData | null>(() => {
     if (!remote) return null
     const delegation = { ...remote.delegation, parentPin: '' } as Delegation
     const txs = sortTransactions(remote.transactions)
-    return { delegation, members: remote.members, wallets: remote.wallets, funds: remote.funds, transactions: txs, cashCounts: remote.cashCounts ?? [], ledger: computeLedger(delegation, remote.members, remote.wallets, remote.funds, txs) }
+    return { 
+      delegation, 
+      members: remote.members, 
+      wallets: remote.wallets, 
+      funds: remote.funds, 
+      transactions: txs, 
+      cashCounts: remote.cashCounts ?? [], 
+      ledger: computeLedger(delegation, remote.members, remote.wallets, remote.funds, txs) 
+    }
   }, [remote])
 
-  const data = localOk ? localData : remoteData
+  const data = remoteData
 
-  if (!entered || !data) {
+  if (!hasLoaded || busy) {
     return (
       <div className="min-h-screen flex items-start justify-center">
-        <form
-          className="w-full max-w-[480px] px-5 pt-10"
-          onSubmit={(e) => { e.preventDefault(); setErr(''); setEntered(true) }}
-        >
-          <div className="section-label mb-2">Sổ quỹ đoàn · chỉ xem</div>
-          <h1 className="text-[26px] leading-[1.15] font-extrabold">{local?.name ?? 'CISV Delegation Finance'}</h1>
-          <p className="text-[13px] text-neutral-700 mt-2 mb-6">Nhập mã PIN Leader đã gửi trong nhóm để xem chi tiêu của đoàn.</p>
-          {entered && busy ? <Spinner /> : (
-            <>
-              <input className="input !h-[64px] text-[32px] font-extrabold tracking-[0.4em] num" inputMode="numeric" maxLength={6} autoFocus value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" />
-              {err && <p className="text-[13px] neg mt-2">{err}</p>}
-              <div className="mt-4"><PrimaryButton disabled={pin.length < 4}>Xem sổ quỹ</PrimaryButton></div>
-            </>
-          )}
-        </form>
+        <div className="w-full max-w-[480px] px-5 pt-10 flex flex-col items-center">
+          <Spinner />
+          <p className="mt-4 text-[13px] text-neutral-700">Đang tải dữ liệu từ máy chủ...</p>
+        </div>
       </div>
     )
   }
 
-  return <ParentDashboard data={data} preview={localOk} updatedAt={remote?.exportedAt} />
+  if (err) {
+    return (
+      <div className="min-h-screen flex items-start justify-center">
+        <div className="w-full max-w-[480px] px-5 pt-10">
+          <div className="section-label mb-2">Lỗi</div>
+          <h1 className="text-[26px] leading-[1.15] font-extrabold">Không thể tải dữ liệu</h1>
+          <p className="text-[13px] text-neutral-700 mt-2 mb-6">{err}</p>
+          <div className="mt-4">
+            <PrimaryButton onClick={() => window.location.reload()}>
+              Thử lại
+            </PrimaryButton>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!data) {
+    return (
+      <div className="min-h-screen flex items-start justify-center">
+        <div className="w-full max-w-[480px] px-5 pt-10">
+          <div className="section-label mb-2">Không có dữ liệu</div>
+          <h1 className="text-[26px] leading-[1.15] font-extrabold">Chưa có dữ liệu để hiển thị</h1>
+          <p className="text-[13px] text-neutral-700 mt-2 mb-6">Vui lòng kiểm tra lại liên kết hoặc liên hệ với Leader.</p>
+        </div>
+      </div>
+    )
+  }
+
+  return <ParentDashboard data={data} preview={false} updatedAt={remote?.exportedAt} />
 }
 
 /* ================= Dashboard ================= */

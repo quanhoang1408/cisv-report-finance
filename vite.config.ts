@@ -38,6 +38,15 @@ export default defineConfig({
               expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 90 },
             },
           },
+          // Add this rule for HTML and JavaScript files to prevent caching
+          {
+            urlPattern: /^\/(index\.html|main\.js|.*\.chunk\.js)$/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'dynamic-content',
+              expiration: { maxEntries: 10 }
+            },
+          }
         ],
       },
     }),

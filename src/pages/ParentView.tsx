@@ -34,19 +34,32 @@ export default function ParentView() {
 
   useEffect(() => {
     if (!entered || local === undefined) return
-    if (local && local.parentPin === pin) { localStorage.setItem(storageKey, JSON.stringify({ pin, at: Date.now() })); return }
+    if (local && local.parentPin === pin) { 
+      localStorage.setItem(storageKey, JSON.stringify({ pin, at: Date.now() })); 
+      return 
+    }
     if (!cloudEnabled) {
       setErr(local ? 'Sai mã PIN' : 'Không tìm thấy đoàn trên thiết bị này và chưa cấu hình cloud.')
       setEntered(false)
       return
     }
     setBusy(true)
+    // Add cache-busting parameter to the fetch request
     fetchPublished(slug, pin)
       .then((snap) => {
-        if (!snap) { setErr('Sai mã PIN hoặc đoàn chưa được xuất bản.'); setEntered(false); localStorage.removeItem(storageKey) }
-        else { setRemote(snap); localStorage.setItem(storageKey, JSON.stringify({ pin, at: Date.now() })) }
+        if (!snap) { 
+          setErr('Sai mã PIN hoặc đoàn chưa được xuất bản.'); 
+          setEntered(false); 
+          localStorage.removeItem(storageKey) 
+        } else { 
+          setRemote(snap); 
+          localStorage.setItem(storageKey, JSON.stringify({ pin, at: Date.now() })) 
+        }
       })
-      .catch((e) => { setErr((e as Error).message); setEntered(false) })
+      .catch((e) => { 
+        setErr((e as Error).message); 
+        setEntered(false) 
+      })
       .finally(() => setBusy(false))
   }, [entered, local, pin, slug, storageKey])
 

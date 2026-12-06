@@ -15,8 +15,6 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
     "browser-image-compression": "^2.0.2",
-    "dexie": "^4.4.7",
-    "dexie-react-hooks": "^4.4.0",
     "lucide-react": "^1.61.0",
     "nanoid": "^6.0.2",
     "react": "^19.3.1",
